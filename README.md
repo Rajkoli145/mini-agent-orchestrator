@@ -48,6 +48,31 @@ simulate real API calls with realistic delays and failure rates.
 
 ---
 
+## Architectural Decisions
+
+**State**
+The agent is stateless by design. Each request is fully 
+self-contained — the planner generates a fresh task list, 
+the orchestrator runs it, and the result is returned immediately. 
+No database, no session, no memory between requests. 
+This keeps it simple and horizontally scalable.
+
+**Async tasks**
+Every tool is an async function using asyncio.sleep to simulate 
+real API latency. FastAPI runs the full pipeline asynchronously — 
+meaning the server never blocks while waiting for a tool to respond. 
+In production you'd swap the sleeps with real async HTTP calls 
+and the behaviour stays identical.
+
+**LLM unreliability**
+Groq doesn't always return a clean JSON array. Sometimes it wraps 
+the tasks in a "tasks" key, sometimes it adds extra text around 
+the JSON. The planner handles this with defensive parsing — it 
+tries direct JSON parse first, then attempts to extract a JSON 
+array from anywhere in the response, then validates each task 
+individually. If the LLM returns garbage, the agent returns an 
+empty task list gracefully instead of crashing. 
+
 ## Setup
 ```bash
 # Clone and install
